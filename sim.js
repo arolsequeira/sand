@@ -1,0 +1,117 @@
+const GRID_W = 240;
+const GRID_H = 160;
+
+const EMPTY = 0;
+const SAND = 1;
+
+const ELEMENTS = [
+  { id: SAND, name: 'sand', key: '1', rgb: [222, 188, 108] },
+  { id: EMPTY, name: 'erase', key: '0', rgb: [18, 18, 18] }
+];
+
+const grid = new Uint8Array(GRID_W * GRID_H);
+const life = new Uint8Array(GRID_W * GRID_H);
+const shade = new Uint8Array(GRID_W * GRID_H);
+
+let tickCount = 0;
+
+function idx(x, y) {
+  return y * GRID_W + x;
+}
+
+function inBounds(x, y) {
+  return x >= 0 && x < GRID_W && y >= 0 && y < GRID_H;
+}
+
+function setCell(x, y, type) {
+  if (!inBounds(x, y)) return;
+  const i = idx(x, y);
+  grid[i] = type;
+  shade[i] = (Math.random() * 28) | 0;
+  life[i] = 0;
+}
+
+function clearGrid() {
+  grid.fill(0);
+  life.fill(0);
+  shade.fill(0);
+}
+
+function fillTestBox() {
+  for (let y = 20; y < 50; y++) {
+    for (let x = 90; x < 150; x++) {
+      setCell(x, y, SAND);
+    }
+  }
+}
+
+function swapCells(i1, i2) {
+  const t = grid[i1];
+  grid[i1] = grid[i2];
+  grid[i2] = t;
+
+  const l = life[i1];
+  life[i1] = life[i2];
+  life[i2] = l;
+
+  const s = shade[i1];
+  shade[i1] = shade[i2];
+  shade[i2] = s;
+}
+
+function paintCircle(cx, cy, radius, type) {
+  const r2 = radius * radius;
+  for (let dy = -radius; dy <= radius; dy++) {
+    for (let dx = -radius; dx <= radius; dx++) {
+      if (dx * dx + dy * dy > r2) continue;
+      const x = cx + dx;
+      const y = cy + dy;
+      if (!inBounds(x, y)) continue;
+      if (type === EMPTY) {
+        setCell(x, y, EMPTY);
+        continue;
+      }
+      if (grid[idx(x, y)] === EMPTY) {
+        setCell(x, y, type);
+      }
+    }
+  }
+}
+
+function countParticles() {
+  let n = 0;
+  for (let i = 0; i < grid.length; i++) {
+    if (grid[i] !== EMPTY) n++;
+  }
+  return n;
+}
+
+function stepSim() {
+  tickCount++;
+
+  for (let y = GRID_H - 1; y >= 0; y--) {
+    for (let x = 0; x < GRID_W; x++) {
+      const i = idx(x, y);
+      const t = grid[i];
+      if (t === EMPTY) continue;
+
+      if (t === SAND) {
+        if (y + 1 < GRID_H) {
+          const below = idx(x, y + 1);
+          if (grid[below] === EMPTY) {
+            swapCells(i, below);
+            continue;
+          }
+          if (inBounds(x - 1, y + 1) && grid[idx(x - 1, y + 1)] === EMPTY) {
+            swapCells(i, idx(x - 1, y + 1));
+            continue;
+          }
+          if (inBounds(x + 1, y + 1) && grid[idx(x + 1, y + 1)] === EMPTY) {
+            swapCells(i, idx(x + 1, y + 1));
+            continue;
+          }
+        }
+      }
+    }
+  }
+}
