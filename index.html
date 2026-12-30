@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>sand</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">sand</div>
+      <div class="elements" id="elements"></div>
+      <div class="controls">
+        <button type="button" id="clear-btn">clear</button>
+      </div>
+    </header>
+
+    <main class="stage">
+      <div class="canvas-wrap">
+        <canvas id="sim" width="240" height="160"></canvas>
+      </div>
+    </main>
+
+    <footer class="status">
+      <span id="status-left">sand | 0 particles</span>
+      <span id="status-right">1-0 elements, [ ] brush, space pause, c clear</span>
+    </footer>
+  </div>
+
+  <script src="sim.js"></script>
+  <script src="main.js"></script>
+</body>
+</html>
