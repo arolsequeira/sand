@@ -111,6 +111,23 @@ window.addEventListener('mousemove', (e) => {
 
 window.addEventListener('mouseup', stopDraw);
 
+canvas.addEventListener('touchstart', (e) => {
+  e.preventDefault();
+  const t = e.touches[0];
+  if (t) startDraw(t.clientX, t.clientY);
+});
+
+canvas.addEventListener('touchmove', (e) => {
+  e.preventDefault();
+  const t = e.touches[0];
+  if (t) moveDraw(t.clientX, t.clientY);
+});
+
+canvas.addEventListener('touchend', () => {
+  stopDraw();
+  hoverPos = null;
+});
+
 clearBtn.onclick = () => {
   console.log('clear grid');
   clearGrid();

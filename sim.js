@@ -71,7 +71,10 @@ function paintCircle(cx, cy, radius, type) {
         setCell(x, y, EMPTY);
         continue;
       }
-      if (grid[idx(x, y)] === EMPTY) {
+      if (type === SAND || type === WATER || type === OIL || type === ACID || type === FIRE || type === SMOKE) {
+        if (radius > 1 && Math.random() < 0.35) continue;
+      }
+      if (grid[idx(x, y)] === EMPTY || type === FIRE) {
         setCell(x, y, type);
       }
     }
