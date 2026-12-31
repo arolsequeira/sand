@@ -303,6 +303,10 @@ function stepSim() {
           continue;
         }
         life[i]--;
+        if (y === 0) {
+          if (Math.random() < 0.2) setCell(x, y, EMPTY);
+          continue;
+        }
         const nx = x + (((Math.random() * 3) | 0) - 1);
         const ny = y - 1;
         if (inBounds(nx, ny) && grid[idx(nx, ny)] === EMPTY) {
