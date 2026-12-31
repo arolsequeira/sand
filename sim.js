@@ -101,7 +101,9 @@ function stepSim() {
   tickCount++;
 
   for (let y = GRID_H - 1; y >= 0; y--) {
-    for (let x = 0; x < GRID_W; x++) {
+    const flip = (tickCount + y) & 1;
+    for (let k = 0; k < GRID_W; k++) {
+      const x = flip ? (GRID_W - 1 - k) : k;
       const i = idx(x, y);
       const t = grid[i];
       if (t === EMPTY || t === STONE) continue;
@@ -113,13 +115,22 @@ function stepSim() {
             swapCells(i, below);
             continue;
           }
-          if (inBounds(x - 1, y + 1) && grid[idx(x - 1, y + 1)] === EMPTY) {
-            swapCells(i, idx(x - 1, y + 1));
-            continue;
+          const dir = Math.random() < 0.5 ? -1 : 1;
+          const x1 = x + dir;
+          const x2 = x - dir;
+          if (inBounds(x1, y + 1)) {
+            const d1 = idx(x1, y + 1);
+            if (grid[d1] === EMPTY || isLiquid(grid[d1])) {
+              swapCells(i, d1);
+              continue;
+            }
           }
-          if (inBounds(x + 1, y + 1) && grid[idx(x + 1, y + 1)] === EMPTY) {
-            swapCells(i, idx(x + 1, y + 1));
-            continue;
+          if (inBounds(x2, y + 1)) {
+            const d2 = idx(x2, y + 1);
+            if (grid[d2] === EMPTY || isLiquid(grid[d2])) {
+              swapCells(i, d2);
+              continue;
+            }
           }
         }
       } else if (t === WATER) {
