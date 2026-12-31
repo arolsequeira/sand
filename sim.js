@@ -10,6 +10,7 @@ const FIRE = 5;
 const SMOKE = 6;
 const OIL = 7;
 const PLANT = 8;
+const ACID = 9;
 
 const ELEMENTS = [
   { id: SAND, name: 'sand', key: '1', rgb: [222, 188, 108] },
@@ -20,6 +21,7 @@ const ELEMENTS = [
   { id: SMOKE, name: 'smoke', key: '6', rgb: [108, 108, 114] },
   { id: OIL, name: 'oil', key: '7', rgb: [72, 58, 44] },
   { id: PLANT, name: 'plant', key: '8', rgb: [64, 158, 72] },
+  { id: ACID, name: 'acid', key: '9', rgb: [148, 224, 52] },
   { id: EMPTY, name: 'erase', key: '0', rgb: [18, 18, 18] }
 ];
 
@@ -84,7 +86,7 @@ function swapCells(i1, i2) {
 }
 
 function isLiquid(t) {
-  return t === WATER || t === OIL;
+  return t === WATER || t === OIL || t === ACID;
 }
 
 function paintCircle(cx, cy, radius, type) {
@@ -156,7 +158,28 @@ function stepSim() {
             }
           }
         }
-      } else if (t === WATER || t === OIL) {
+      } else if (t === WATER || t === OIL || t === ACID) {
+        if (t === ACID) {
+          const dirs = [[0, 1], [1, 0], [-1, 0], [0, -1]];
+          let dissolved = false;
+          for (let d = 0; d < dirs.length; d++) {
+            const nx = x + dirs[d][0];
+            const ny = y + dirs[d][1];
+            if (!inBounds(nx, ny)) continue;
+            const ni = idx(nx, ny);
+            const nt = grid[ni];
+            if ((nt === SAND || nt === STONE || nt === WOOD || nt === PLANT) && Math.random() < 0.14) {
+              setCell(nx, ny, Math.random() < 0.35 ? SMOKE : EMPTY);
+              if (Math.random() < 0.45) {
+                setCell(x, y, EMPTY);
+                dissolved = true;
+                break;
+              }
+            }
+          }
+          if (dissolved) continue;
+        }
+
         if (y + 1 < GRID_H) {
           const below = idx(x, y + 1);
           if (grid[below] === EMPTY || (t === WATER && grid[below] === OIL)) {
