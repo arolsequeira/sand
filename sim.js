@@ -280,7 +280,7 @@ function stepSim() {
             putOut = true;
             break;
           }
-          if (nt === WOOD || nt === OIL || nt === PLANT || nt === STONE) {
+          if (nt === WOOD || nt === OIL || nt === PLANT) {
             const chance = nt === OIL ? 0.45 : (nt === PLANT ? 0.16 : 0.07);
             if (Math.random() < chance) {
               setCell(nx, ny, FIRE);
