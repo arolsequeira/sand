@@ -3,9 +3,13 @@ const GRID_H = 160;
 
 const EMPTY = 0;
 const SAND = 1;
+const WATER = 2;
+const STONE = 3;
 
 const ELEMENTS = [
   { id: SAND, name: 'sand', key: '1', rgb: [222, 188, 108] },
+  { id: WATER, name: 'water', key: '2', rgb: [56, 134, 214] },
+  { id: STONE, name: 'stone', key: '3', rgb: [122, 126, 132] },
   { id: EMPTY, name: 'erase', key: '0', rgb: [18, 18, 18] }
 ];
 
@@ -59,6 +63,10 @@ function swapCells(i1, i2) {
   shade[i2] = s;
 }
 
+function isLiquid(t) {
+  return t === WATER;
+}
+
 function paintCircle(cx, cy, radius, type) {
   const r2 = radius * radius;
   for (let dy = -radius; dy <= radius; dy++) {
@@ -96,12 +104,12 @@ function stepSim() {
     for (let x = 0; x < GRID_W; x++) {
       const i = idx(x, y);
       const t = grid[i];
-      if (t === EMPTY) continue;
+      if (t === EMPTY || t === STONE) continue;
 
       if (t === SAND) {
         if (y + 1 < GRID_H) {
           const below = idx(x, y + 1);
-          if (grid[below] === EMPTY) {
+          if (grid[below] === EMPTY || isLiquid(grid[below])) {
             swapCells(i, below);
             continue;
           }
@@ -112,6 +120,58 @@ function stepSim() {
           if (inBounds(x + 1, y + 1) && grid[idx(x + 1, y + 1)] === EMPTY) {
             swapCells(i, idx(x + 1, y + 1));
             continue;
+          }
+        }
+      } else if (t === WATER) {
+        if (y + 1 < GRID_H) {
+          const below = idx(x, y + 1);
+          if (grid[below] === EMPTY) {
+            swapCells(i, below);
+            continue;
+          }
+          const dir = Math.random() < 0.5 ? -1 : 1;
+          const x1 = x + dir;
+          const x2 = x - dir;
+          if (inBounds(x1, y + 1)) {
+            const d1 = idx(x1, y + 1);
+            if (grid[d1] === EMPTY) {
+              swapCells(i, d1);
+              continue;
+            }
+          }
+          if (inBounds(x2, y + 1)) {
+            const d2 = idx(x2, y + 1);
+            if (grid[d2] === EMPTY) {
+              swapCells(i, d2);
+              continue;
+            }
+          }
+        }
+
+        const dir = Math.random() < 0.5 ? -1 : 1;
+        const spread = 4;
+        let moved = false;
+        for (let step = 1; step <= spread; step++) {
+          const nx = x + dir * step;
+          if (!inBounds(nx, y)) break;
+          const ni = idx(nx, y);
+          if (grid[ni] === EMPTY) {
+            swapCells(i, ni);
+            moved = true;
+            break;
+          }
+          if (grid[ni] !== t) break;
+        }
+        if (!moved) {
+          for (let step = 1; step <= spread; step++) {
+            const nx = x - dir * step;
+            if (!inBounds(nx, y)) break;
+            const ni = idx(nx, y);
+            if (grid[ni] === EMPTY) {
+              swapCells(i, ni);
+              break;
+            }
+            if (grid[ni] !== t) break;
           }
         }
       }
