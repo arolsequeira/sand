@@ -8,6 +8,8 @@ const STONE = 3;
 const WOOD = 4;
 const FIRE = 5;
 const SMOKE = 6;
+const OIL = 7;
+const PLANT = 8;
 
 const ELEMENTS = [
   { id: SAND, name: 'sand', key: '1', rgb: [222, 188, 108] },
@@ -16,6 +18,8 @@ const ELEMENTS = [
   { id: WOOD, name: 'wood', key: '4', rgb: [130, 82, 46] },
   { id: FIRE, name: 'fire', key: '5', rgb: [242, 98, 34] },
   { id: SMOKE, name: 'smoke', key: '6', rgb: [108, 108, 114] },
+  { id: OIL, name: 'oil', key: '7', rgb: [72, 58, 44] },
+  { id: PLANT, name: 'plant', key: '8', rgb: [64, 158, 72] },
   { id: EMPTY, name: 'erase', key: '0', rgb: [18, 18, 18] }
 ];
 
@@ -80,7 +84,7 @@ function swapCells(i1, i2) {
 }
 
 function isLiquid(t) {
-  return t === WATER;
+  return t === WATER || t === OIL;
 }
 
 function paintCircle(cx, cy, radius, type) {
@@ -152,10 +156,10 @@ function stepSim() {
             }
           }
         }
-      } else if (t === WATER) {
+      } else if (t === WATER || t === OIL) {
         if (y + 1 < GRID_H) {
           const below = idx(x, y + 1);
-          if (grid[below] === EMPTY) {
+          if (grid[below] === EMPTY || (t === WATER && grid[below] === OIL)) {
             swapCells(i, below);
             continue;
           }
@@ -164,14 +168,14 @@ function stepSim() {
           const x2 = x - dir;
           if (inBounds(x1, y + 1)) {
             const d1 = idx(x1, y + 1);
-            if (grid[d1] === EMPTY) {
+            if (grid[d1] === EMPTY || (t === WATER && grid[d1] === OIL)) {
               swapCells(i, d1);
               continue;
             }
           }
           if (inBounds(x2, y + 1)) {
             const d2 = idx(x2, y + 1);
-            if (grid[d2] === EMPTY) {
+            if (grid[d2] === EMPTY || (t === WATER && grid[d2] === OIL)) {
               swapCells(i, d2);
               continue;
             }
@@ -179,7 +183,7 @@ function stepSim() {
         }
 
         const dir = Math.random() < 0.5 ? -1 : 1;
-        const spread = 4;
+        const spread = t === OIL ? 2 : 4;
         let moved = false;
         for (let step = 1; step <= spread; step++) {
           const nx = x + dir * step;
@@ -204,6 +208,34 @@ function stepSim() {
             if (grid[ni] !== t) break;
           }
         }
+      } else if (t === PLANT) {
+        if (Math.random() < 0.04) {
+          const dirs = [[0, -1], [1, 0], [-1, 0], [0, 1]];
+          let wet = false;
+          let waterIdx = -1;
+          for (let d = 0; d < dirs.length; d++) {
+            const nx = x + dirs[d][0];
+            const ny = y + dirs[d][1];
+            if (!inBounds(nx, ny)) continue;
+            const ni = idx(nx, ny);
+            if (grid[ni] === WATER) {
+              wet = true;
+              waterIdx = ni;
+              break;
+            }
+          }
+          if (wet) {
+            const gx = x + (((Math.random() * 3) | 0) - 1);
+            const gy = y + (Math.random() < 0.7 ? -1 : 0);
+            if (inBounds(gx, gy) && grid[idx(gx, gy)] === EMPTY) {
+              setCell(gx, gy, PLANT);
+              if (Math.random() < 0.55) {
+                grid[waterIdx] = EMPTY;
+                life[waterIdx] = 0;
+              }
+            }
+          }
+        }
       } else if (t === FIRE) {
         if (life[i] <= 1) {
           setCell(x, y, Math.random() < 0.35 ? SMOKE : EMPTY);
@@ -225,8 +257,9 @@ function stepSim() {
             putOut = true;
             break;
           }
-          if (nt === WOOD || nt === STONE) {
-            if (Math.random() < 0.07) {
+          if (nt === WOOD || nt === OIL || nt === PLANT || nt === STONE) {
+            const chance = nt === OIL ? 0.45 : (nt === PLANT ? 0.16 : 0.07);
+            if (Math.random() < chance) {
               setCell(nx, ny, FIRE);
               life[ni] = 28 + ((Math.random() * 32) | 0);
             }
