@@ -5,11 +5,17 @@ const EMPTY = 0;
 const SAND = 1;
 const WATER = 2;
 const STONE = 3;
+const WOOD = 4;
+const FIRE = 5;
+const SMOKE = 6;
 
 const ELEMENTS = [
   { id: SAND, name: 'sand', key: '1', rgb: [222, 188, 108] },
   { id: WATER, name: 'water', key: '2', rgb: [56, 134, 214] },
   { id: STONE, name: 'stone', key: '3', rgb: [122, 126, 132] },
+  { id: WOOD, name: 'wood', key: '4', rgb: [130, 82, 46] },
+  { id: FIRE, name: 'fire', key: '5', rgb: [242, 98, 34] },
+  { id: SMOKE, name: 'smoke', key: '6', rgb: [108, 108, 114] },
   { id: EMPTY, name: 'erase', key: '0', rgb: [18, 18, 18] }
 ];
 
@@ -33,7 +39,13 @@ function setCell(x, y, type) {
   const i = idx(x, y);
   grid[i] = type;
   shade[i] = (Math.random() * 28) | 0;
-  life[i] = 0;
+  if (type === FIRE) {
+    life[i] = 18 + ((Math.random() * 26) | 0);
+  } else if (type === SMOKE) {
+    life[i] = 35 + ((Math.random() * 45) | 0);
+  } else {
+    life[i] = 0;
+  }
 }
 
 function clearGrid() {
@@ -113,7 +125,7 @@ function stepSim() {
       if (updated[i]) continue;
 
       const t = grid[i];
-      if (t === EMPTY || t === STONE) continue;
+      if (t === EMPTY || t === STONE || t === WOOD) continue;
 
       if (t === SAND) {
         if (y + 1 < GRID_H) {
@@ -190,6 +202,59 @@ function stepSim() {
               break;
             }
             if (grid[ni] !== t) break;
+          }
+        }
+      } else if (t === FIRE) {
+        if (life[i] <= 1) {
+          setCell(x, y, Math.random() < 0.35 ? SMOKE : EMPTY);
+          continue;
+        }
+        life[i]--;
+
+        const dirs = [[0, -1], [1, 0], [-1, 0], [0, 1]];
+        let putOut = false;
+        for (let d = 0; d < dirs.length; d++) {
+          const nx = x + dirs[d][0];
+          const ny = y + dirs[d][1];
+          if (!inBounds(nx, ny)) continue;
+          const ni = idx(nx, ny);
+          const nt = grid[ni];
+          if (nt === WATER) {
+            setCell(x, y, SMOKE);
+            if (Math.random() < 0.3) setCell(nx, ny, SMOKE);
+            putOut = true;
+            break;
+          }
+          if (nt === WOOD || nt === STONE) {
+            if (Math.random() < 0.07) {
+              setCell(nx, ny, FIRE);
+              life[ni] = 28 + ((Math.random() * 32) | 0);
+            }
+          }
+        }
+        if (putOut) continue;
+
+        if (y > 0 && Math.random() < 0.45) {
+          const nx = x + (((Math.random() * 3) | 0) - 1);
+          const ny = y - 1;
+          if (inBounds(nx, ny) && grid[idx(nx, ny)] === EMPTY) {
+            swapCells(i, idx(nx, ny));
+          }
+        }
+      } else if (t === SMOKE) {
+        if (life[i] <= 1) {
+          setCell(x, y, EMPTY);
+          continue;
+        }
+        life[i]--;
+        const nx = x + (((Math.random() * 3) | 0) - 1);
+        const ny = y - 1;
+        if (inBounds(nx, ny) && grid[idx(nx, ny)] === EMPTY) {
+          swapCells(i, idx(nx, ny));
+        } else if (Math.random() < 0.5) {
+          const sx = x + (Math.random() < 0.5 ? -1 : 1);
+          if (inBounds(sx, y) && grid[idx(sx, y)] === EMPTY) {
+            swapCells(i, idx(sx, y));
           }
         }
       }
