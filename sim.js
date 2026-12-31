@@ -16,6 +16,7 @@ const ELEMENTS = [
 const grid = new Uint8Array(GRID_W * GRID_H);
 const life = new Uint8Array(GRID_W * GRID_H);
 const shade = new Uint8Array(GRID_W * GRID_H);
+const updated = new Uint8Array(GRID_W * GRID_H);
 
 let tickCount = 0;
 
@@ -61,6 +62,9 @@ function swapCells(i1, i2) {
   const s = shade[i1];
   shade[i1] = shade[i2];
   shade[i2] = s;
+
+  updated[i1] = 1;
+  updated[i2] = 1;
 }
 
 function isLiquid(t) {
@@ -99,12 +103,15 @@ function countParticles() {
 
 function stepSim() {
   tickCount++;
+  updated.fill(0);
 
   for (let y = GRID_H - 1; y >= 0; y--) {
     const flip = (tickCount + y) & 1;
     for (let k = 0; k < GRID_W; k++) {
       const x = flip ? (GRID_W - 1 - k) : k;
       const i = idx(x, y);
+      if (updated[i]) continue;
+
       const t = grid[i];
       if (t === EMPTY || t === STONE) continue;
 
